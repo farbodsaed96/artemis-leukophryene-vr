@@ -53,7 +53,7 @@ const STR = {
     hint: 'Drag to look around · select a ring to open the element · use the plan to move',
     studioHint: 'Drag to turn · right-drag or two fingers to move · scroll or pinch to zoom',
     size: 'Size', evidence: 'Evidence', source: 'Source', back: '← Back to the temple', reset: 'Reset view', high: 'high',
-    vrBack: 'Back to the temple', vrReset: 'Reset', vrCap: 'Capital close-up', vrWhole: 'Whole column',
+    vrBack: 'Back to the temple', vrReset: 'Reset',
     vrHint: 'Trigger + twist: turn · left stick: up / down · right stick: turn, nearer / farther · grip: back',
     programme: 'Master’s Degree Programme in Architecture for Sustainability', date: 'December 2026',
     pre: 'THE TEMPLE OF', name: 'ARTEMIS', epithet: 'LEUKOPHRYENE', place: 'MAGNESIA ON THE MAEANDER',
@@ -76,7 +76,7 @@ const STR = {
     hint: 'Trascina per guardarti intorno · seleziona un anello per aprire l’elemento · usa la pianta per spostarti',
     studioHint: 'Trascina per ruotare · tasto destro o due dita per spostare · rotella o pizzico per lo zoom',
     size: 'Dimensioni', evidence: 'Affidabilità', source: 'Fonte', back: '← Torna al tempio', reset: 'Reimposta vista', high: 'di altezza',
-    vrBack: 'Torna al tempio', vrReset: 'Reimposta', vrCap: 'Capitello da vicino', vrWhole: 'Colonna intera',
+    vrBack: 'Torna al tempio', vrReset: 'Reimposta',
     vrHint: 'Grilletto + polso: ruota · stick sinistro: su / giù · stick destro: ruota, avvicina / allontana · grip: indietro',
     programme: 'Corso di Laurea Magistrale in Architettura per la Sostenibilità', date: 'Dicembre 2026',
     pre: 'IL TEMPIO DI', name: 'ARTEMIDE', epithet: 'LEUCOFRIENE', place: 'MAGNESIA AL MEANDRO',
@@ -544,23 +544,18 @@ let orbit = null;
 function placeStudio() {
   const { rec } = current;                                          // always the real size (1:1)
   current.baseScale = 1; pivot.scale.setScalar(zoom);
-  let h = rec.size.y, R = rec.maxDim / 2;
-  if (!rec.base) rec.base = rec.root.position.clone();
-  const cap = !!current.cap;                                        // capital close-up: only the top of the column, at eye level
-  rec.root.position.copy(rec.base); if (cap) rec.root.position.y -= rec.size.y / 2 - CAP_H / 2;
-  setCapClip(cap);
-  if (cap) { h = CAP_H; R = Math.max(rec.size.x, rec.size.z) / 2; }
-  const ph = cap ? CAP_EYE - CAP_H / 2 : (h < 1.0 ? 0.85 : 0);     // on the floor; small fragments (and the capital) on a museum plinth
+  const h = rec.size.y, R = rec.maxDim / 2;
+  studio.position.set(0, 0, 0); current.detail = 0;                 // whole object (see vrDetail)
+  const ph = h < 1.0 ? 0.85 : 0;                                    // on the floor; small fragments on a museum plinth
   const cy = ph + h / 2;
-  const dist = Math.max(1.9, R * 0.9 + 1.2);                         // the capital (2 m wide) stays clear of the info panel
+  const dist = Math.max(1.9, R * 0.9 + 1.2);
   // viewer position and forward (horizontal)
   const head = new THREE.Vector3(), fwd = new THREE.Vector3();
   if (renderer.xr.isPresenting) {
     camera.getWorldPosition(head); camera.getWorldDirection(fwd);
   } else { head.set(0, 1.5, 0); fwd.set(0, 0, -1); }
   fwd.y = 0; if (fwd.lengthSq() < 1e-4) fwd.set(0, 0, -1); fwd.normalize();
-  const side = cap ? -0.3 : 0;                                      // capital: a little to the left, away from the panel
-  holder.position.set(head.x + fwd.x * dist - fwd.z * side, cy, head.z + fwd.z * dist + fwd.x * side);
+  holder.position.set(head.x + fwd.x * dist, cy, head.z + fwd.z * dist);
   holder.rotation.set(0, Math.atan2(-fwd.x, -fwd.z), 0);          // holder -Z looks back at the viewer... keep model front (+Z) facing viewer
   floor.position.set(holder.position.x, 0, holder.position.z);
   shadowCatcher.position.set(holder.position.x, 0.002, holder.position.z);
@@ -586,32 +581,13 @@ function placeStudio() {
   }
   positionPanel();
 }
-// capital close-up (VR and desktop): the column is cut by a clipping plane just below the capital
-const CAP_H = 1.55, CAP_EYE = 1.35;                                 // m of column kept; height of its centre
-const capPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), capLocal = new THREE.Plane();
-renderer.localClippingEnabled = true;
-function setCapClip(on) {
-  if (!current) return;
-  current.rec.root.traverse((m) => { if (m.isMesh) { const ms = Array.isArray(m.material) ? m.material : [m.material];
-    for (const mt of ms) { mt.clippingPlanes = on ? [capPlane] : null; mt.clipShadows = on; mt.needsUpdate = true; } } });
-}
-function updateCapPlane() {                                         // keep the cut fixed to the column while it turns
-  if (!current || !current.cap) return;
-  pivot.updateWorldMatrix(true, false);
-  capLocal.set(new THREE.Vector3(0, 1, 0), CAP_H / 2); capPlane.copy(capLocal).applyMatrix4(pivot.matrixWorld);
-}
-function toggleCapital() {
-  if (!current || !DETAILS[current.o.id]) return;
-  current.cap = !current.cap; pivot.quaternion.identity(); zoom = 1; spinIdle = false;
-  placeStudio(); updateCapPlane(); drawVRPanel(); buildDetails(current.o);
-}
 async function openObject(id) {
   const o = objById[id]; if (!o) return;
   showLoading(T('loading') + ' · ' + L(o, 'title'));
   let rec; try { rec = await loadModel(o); } catch (e) { hideLoading(); console.error(e); return; }
   await fadeTo(1, 250);
   pivot.clear(); pivot.add(rec.root); pivot.quaternion.identity(); spinIdle = true; zoom = 1;
-  current = { o, rec, cap: false };
+  current = { o, rec, detail: 0 };
   panoGroup.visible = false; floorPlan.visible = false; vrMenu.visible = false; studio.visible = true;
   scene.background = STUDIO_BG; scene.environment = envTex; scene.environmentIntensity = 0.28;
   if (!renderer.xr.isPresenting) {
@@ -638,11 +614,11 @@ async function closeObject() {
     camera.position.set(0, 0, 0); applyLook(); setViewOffset(false); document.body.classList.remove('studio');
     $('studio-ui').classList.add('hidden'); $('hud').classList.remove('hidden');
   }
-  if (current && current.cap) { current.cap = false; setCapClip(false); current.rec.root.position.copy(current.rec.base); }
+  studio.position.set(0, 0, 0);
   current = null; vrPanel.visible = false;
   await fadeTo(0, 320);
 }
-function resetStudio() { if (!current) return; pivot.quaternion.identity(); zoom = 1; spinIdle = false; placeStudio(); buildDetails(current.o); }
+function resetStudio() { if (!current) return; pivot.quaternion.identity(); zoom = 1; spinIdle = false; placeStudio(); buildDetails(current.o); drawVRPanel(); }
 function sizeText(o) { const [x, y, z] = o.size_m; return `${num(x)} × ${num(z)} m, ${num(y)} m ${T('high')}`; }
 function fillPanelHTML(o) {
   $('p-sub').textContent = L(o, 'sub'); $('p-title').textContent = L(o, 'title'); $('p-text').textContent = L(o, 'text');
@@ -678,6 +654,27 @@ function flyDetail(f, r) {
   const d = r / Math.sin(Math.min(vf, hf) / 2) * 1.05;                // fits narrow (portrait) screens too
   flyTo(p, d, f > 0.5 ? -8 : 14);                           // the capital seen from a little below, the base from a little above
 }
+// VR: like the camera flights of the web version. In the headset the whole studio (floor, column, lights) is moved so
+// that the chosen detail comes in front of the eyes: for the capital the visitor rises to it, for the base they walk up.
+async function vrDetail(j) {
+  if (!current || !renderer.xr.isPresenting) return;
+  const dl = DETAILS[current.o.id]; if (!dl || !dl[j]) return;
+  await fadeTo(1, 200);
+  current.detail = j; studio.position.set(0, 0, 0); pivot.quaternion.identity(); spinIdle = false;
+  if (j > 0) {
+    const [, f, r] = dl[j]; studio.updateMatrixWorld(true);
+    const p = pivot.localToWorld(new THREE.Vector3(0, (f - 0.5) * current.rec.size.y, 0));
+    const head = new THREE.Vector3(); camera.getWorldPosition(head);
+    const dir = holder.getWorldPosition(new THREE.Vector3()).sub(head); dir.y = 0;
+    if (dir.lengthSq() < 1e-6) dir.set(0, 0, -1); dir.normalize();
+    const D = f > 0.5 ? 2.5 : 2.4;                                 // m to the column axis: the 2.2 m capital stays behind the info panel
+    const t = head.clone().addScaledVector(dir, D);
+    t.y = head.y + D * Math.tan(THREE.MathUtils.degToRad(f > 0.5 ? 8 : -14));   // capital a little above the eyes, base below
+    studio.position.copy(t.sub(p)); studio.position.y = Math.min(studio.position.y, 0);   // never lift the floor above the real one
+  }
+  drawVRPanel(); positionPanel();
+  await fadeTo(0, 300);
+}
 function flyWhole() {
   const { rec } = current, h = rec.size.y, R = rec.maxDim / 2;
   const d = Math.max(1.2, Math.max(R, h / 2 * 1.05) / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * 1.08);
@@ -712,14 +709,18 @@ function drawVRPanel(hover = -1) {
   }
   const labels = [T('vrBack'), T('vrReset')];
   const ws = [420, 260]; let x = 60; const by = PH - 170; panelButtons = [];
-  if (DETAILS[o.id]) {                                              // columns: the capital as a separate item, brought to eye level
-    const cx = 60, cw = PW - 120, cby = by - 120, hv = hover === 2;
-    g.fillStyle = current.cap ? (hv ? 'rgba(232,88,58,0.42)' : 'rgba(232,88,58,0.28)') : (hv ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.08)');
-    roundRect(g, cx, cby, cw, 90, 45); g.fill();
-    g.strokeStyle = 'rgba(232,88,58,0.8)'; g.lineWidth = 2; g.stroke();
-    g.fillStyle = '#ece6da'; g.font = `600 32px ${FONT}`; g.textAlign = 'center';
-    g.fillText((current.cap ? '◂  ' : '') + (current.cap ? T('vrWhole') : T('vrCap')) + (current.cap ? '' : '  ▸'), cx + cw / 2, cby + 56); g.textAlign = 'left';
-    panelButtons[2] = { x0: cx / PW, x1: (cx + cw) / PW, y0: 1 - (cby + 90) / PH, y1: 1 - cby / PH, act: toggleCapital };
+  const dl = DETAILS[o.id];
+  if (dl) {                                                         // columns: Whole / Capital / Base, as in the web version
+    const tw = Math.floor((PW - 120 - 2 * 18) / 3), ty = by - 118;
+    g.fillStyle = '#7d776c'; g.font = `500 24px ${FONT}`; g.fillText(T('details').toUpperCase(), 60, ty - 18);
+    dl.forEach(([k], j) => {
+      const tx = 60 + j * (tw + 18), on = (current.detail || 0) === j, hv = hover === 2 + j;
+      g.fillStyle = on ? (hv ? '#f26b4c' : '#e8583a') : (hv ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.08)');
+      roundRect(g, tx, ty, tw, 84, 42); g.fill();
+      if (!on) { g.strokeStyle = 'rgba(236,230,218,0.35)'; g.lineWidth = 2; g.stroke(); }
+      g.fillStyle = on ? '#fff6ec' : '#ece6da'; g.font = `600 32px ${FONT}`; g.textAlign = 'center'; g.fillText(T(k), tx + tw / 2, ty + 53); g.textAlign = 'left';
+      panelButtons[2 + j] = { x0: tx / PW, x1: (tx + tw) / PW, y0: 1 - (ty + 84) / PH, y1: 1 - ty / PH, act: () => vrDetail(j) };
+    });
   }
   labels.forEach((t, i) => {
     g.fillStyle = i === 0 ? (hover === 0 ? '#f26b4c' : '#e8583a') : (hover === i ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.08)');
@@ -903,7 +904,9 @@ function xrFrame(dt) {
       const hq = holder.getWorldQuaternion(new THREE.Quaternion());
       axis.applyQuaternion(hq.clone().invert());
       const amp = new THREE.Quaternion().setFromAxisAngle(axis, ang * 2 * Math.sign(delta.w || 1));
-      pivot.quaternion.copy(amp.multiply(d.p0));
+      const nq = amp.multiply(d.p0);
+      if (current.detail) { const e = new THREE.Euler().setFromQuaternion(nq, 'YXZ'); nq.setFromEuler(new THREE.Euler(0, e.y, 0, 'YXZ')); }   // detail views: turn only about the column axis
+      pivot.quaternion.copy(nq);
     }
     const gp = c.userData.gamepad;
     if (gp && gp.axes && gp.axes.length >= 4 && current) {
@@ -914,9 +917,9 @@ function xrFrame(dt) {
           holder.position.y = THREE.MathUtils.clamp(holder.position.y - ay * dt * 2.0, -40, 60);
         } else {                                                    // right stick: bring it nearer / push it away
           const head = new THREE.Vector3(); camera.getWorldPosition(head);
-          const v = holder.position.clone().sub(head); v.y = 0; const dd = v.length();
+          const v = holder.position.clone().add(studio.position).sub(head); v.y = 0; const dd = v.length();
           const nd = THREE.MathUtils.clamp(dd * (1 + ay * dt * 1.2), 0.6, 40);
-          if (dd > 1e-3) { v.multiplyScalar(nd / dd); holder.position.x = head.x + v.x; holder.position.z = head.z + v.z; }
+          if (dd > 1e-3) { v.multiplyScalar(nd / dd); holder.position.x = head.x + v.x - studio.position.x; holder.position.z = head.z + v.z - studio.position.z; }
           floor.position.set(holder.position.x, 0, holder.position.z); shadowCatcher.position.set(holder.position.x, 0.002, holder.position.z);
           plinth.position.x = holder.position.x; plinth.position.z = holder.position.z;
         }
@@ -972,7 +975,6 @@ renderer.setAnimationLoop(() => {
   if (HERO.active && !xr) heroTick(dt);
   if (current) {
     if (spinIdle) pivot.rotateY(dt * 0.18);
-    if (current.cap) updateCapPlane();
     if (orbit && orbit.enabled) orbit.update();
     if (xr && frame % 30 === 0 && !controllers.some((c) => c.userData.drag)) positionPanel();
   } else if (!xr && (frame++ % 6 === 0)) drawMini();
@@ -1247,7 +1249,7 @@ $('btn-offline').onclick = async () => {
   for (const u of urls) { await fetch(u).catch(() => {}); st.textContent = `${T('offSaving')} ${++n} / ${urls.length}`; }
   st.textContent = T('offDone').replace('{n}', urls.length);
 };
-window.__AT = { goPano, openObject, closeObject, toggleCapital, PANOS, OBJECTS, camYaw: () => THREE.MathUtils.radToDeg(camYawWorld()), vrMenu: (on) => showVRMenu(on), dbg: () => ({ depthOn: depthU.uDepthOn.value, anchor: panoGroup.position.toArray(), head: camera.getWorldPosition(new THREE.Vector3()).toArray(), markers: markers.map((m) => [m.userData.go || m.userData.obj, +m.position.length().toFixed(1)]) }) };   // for testing
+window.__AT = { goPano, openObject, closeObject, vrDetail: (j) => vrDetail(j), PANOS, OBJECTS, camYaw: () => THREE.MathUtils.radToDeg(camYawWorld()), vrMenu: (on) => showVRMenu(on), dbg: () => ({ depthOn: depthU.uDepthOn.value, anchor: panoGroup.position.toArray(), head: camera.getWorldPosition(new THREE.Vector3()).toArray(), markers: markers.map((m) => [m.userData.go || m.userData.obj, +m.position.length().toFixed(1)]) }) };   // for testing
 // deep links for testing / presenting: #pano=Cella  #obj=statue  #start
 {
   const h = location.hash; const pm = h.match(/pano=(\w+)/), om = h.match(/obj=(\w+)/);

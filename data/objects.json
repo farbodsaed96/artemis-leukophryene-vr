@@ -154,7 +154,7 @@
  },
  {
   "id": "ceiling_coffers",
-  "glb": "models/ceiling_coffers_v2.glb",
+  "glb": "models/ceiling_coffers_v3.glb",
   "title": "Coffers of the timber ceiling",
   "sub": "Pteron ceiling · 2 × 2 coffers",
   "text": "Nothing of the ceilings survives. Humann suggests imagining them like the Italian panelled ceilings of about 1500 and shows a Florentine example (p.83, Abb.81). The model follows it: a 0.985 m module equal to the beam spacing, 0.17 m lattice bands, a carved four-leaf rosette 0.39 m across, and a turned boss at every crossing.",
@@ -165,7 +165,7 @@
    1.97,
    0.42
   ],
-  "faces": 15230,
+  "faces": 15646,
   "title_it": "Cassettoni del soffitto ligneo",
   "sub_it": "Soffitto della peristasi · 2 × 2 cassettoni",
   "text_it": "Dei soffitti non resta nulla. Humann suggerisce di immaginarli come i soffitti a cassettoni italiani del 1500 circa e mostra un esempio fiorentino (p. 83, Abb. 81). Il modello lo segue: un modulo di 0,985 m pari all’interasse delle travi, fasce a reticolo di 0,17 m, un rosone a quattro foglie di 0,39 m e un bottone tornito a ogni incrocio.",

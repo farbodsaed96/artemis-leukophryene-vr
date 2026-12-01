@@ -1,0 +1,23 @@
+UPLOAD 01 December 2026 (v2)  -  5 files
+=========================================
+This folder REPLACES "UPLOAD_01dec". If you have not uploaded UPLOAD_01dec yet, skip it and upload only this one.
+(If you already uploaded it, that is fine too: just upload this one on top.)
+
+What changed
+ 1. VR: the "moving your head" effect (parallax) is removed. The panorama follows your head.
+ 2. VR columns: the info panel now has the same three buttons as the web version, under "DETAILS":
+      Whole  |  Capital  |  Base
+    Capital: you are lifted up to the capital (about 2.5 m in front of you, a little above eye level).
+    Base:    you walk up to the base (about 2.4 m in front of you).
+    Whole:   back to the full column.  "Reset" also goes back to Whole.
+ 3. Ceiling coffers: rebuilt as clean closed solids (new file ceiling_coffers_v3.glb):
+    the coffer panel is one closed solid (relief on the front, flat back), the three beams behind it are
+    closed boxes, the bosses and rosette leaves are closed solids. 40 parts, all closed, 0 open edges.
+    The old ceiling_coffers.glb / ceiling_coffers_v2.glb stay on GitHub, they are simply no longer used.
+
+How to upload (github.com, drag & drop)
+ 1. Open https://github.com/farbodsaed96/artemis-leukophryene-vr
+ 2. Add file > Upload files. Drag in  app.js  and  sw.js   -> Commit changes.
+ 3. Open the folder "data" > Add file > Upload files. Drag in  objects.json  and  files.json  -> Commit changes.
+ 4. Open the folder "models" > Add file > Upload files. Drag in  ceiling_coffers_v3.glb  -> Commit changes.
+ 5. Wait 1-2 minutes, open the site and reload once (new cache "artemis-vr-v15").
