@@ -1,0 +1,21 @@
+UPLOAD 01 December 2026  -  5 files
+====================================
+What changed
+ 1. VR: the "moving your head" effect (parallax) is removed. The panorama follows your head again.
+    The panoramas keep their depth, so the size of the temple still feels right in the headset.
+ 2. VR: on the info panel of each column there is a new wide button "Capital close-up"
+    ("Capitello da vicino"). It shows only the top 1.55 m of the column (the capital) on a plinth,
+    at eye level, about 2 m in front of you. Press it again ("Whole column") to see the full column.
+ 3. The ceiling coffers model is now made of closed solids (new file ceiling_coffers_v2.glb).
+    The old ceiling_coffers.glb stays on GitHub; it is simply no longer used.
+
+How to upload (github.com, drag & drop)
+ 1. Open https://github.com/farbodsaed96/artemis-leukophryene-vr
+ 2. Add file > Upload files. Drag in, from this folder:  app.js  and  sw.js   -> Commit changes.
+ 3. Open the folder "data" on GitHub > Add file > Upload files.
+    Drag in  data/objects.json  and  data/files.json  -> Commit changes.
+ 4. Open the folder "models" on GitHub > Add file > Upload files.
+    Drag in  models/ceiling_coffers_v2.glb  -> Commit changes.
+    (This is a NEW file name, nothing on GitHub is replaced except the 4 text files above.)
+ 5. Wait 1-2 minutes, then open the site. In the headset browser reload the page once
+    (the new sw.js, cache "artemis-vr-v14", makes it pick up the new files).
