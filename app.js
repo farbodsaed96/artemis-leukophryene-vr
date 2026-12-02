@@ -555,7 +555,7 @@ function placeStudio() {
     camera.getWorldPosition(head); camera.getWorldDirection(fwd);
   } else { head.set(0, 1.5, 0); fwd.set(0, 0, -1); }
   fwd.y = 0; if (fwd.lengthSq() < 1e-4) fwd.set(0, 0, -1); fwd.normalize();
-  holder.position.set(head.x + fwd.x * dist, cy, head.z + fwd.z * dist);
+  holder.position.set(head.x + fwd.x * dist, cy, head.z + fwd.z * dist); current.home = holder.position.clone(); detailAnim = null; setFloorClip(false);
   holder.rotation.set(0, Math.atan2(-fwd.x, -fwd.z), 0);          // holder -Z looks back at the viewer... keep model front (+Z) facing viewer
   floor.position.set(holder.position.x, 0, holder.position.z);
   shadowCatcher.position.set(holder.position.x, 0.002, holder.position.z);
@@ -614,7 +614,7 @@ async function closeObject() {
     camera.position.set(0, 0, 0); applyLook(); setViewOffset(false); document.body.classList.remove('studio');
     $('studio-ui').classList.add('hidden'); $('hud').classList.remove('hidden');
   }
-  studio.position.set(0, 0, 0);
+  studio.position.set(0, 0, 0); setFloorClip(false); detailAnim = null;
   current = null; vrPanel.visible = false;
   await fadeTo(0, 320);
 }
@@ -654,26 +654,44 @@ function flyDetail(f, r) {
   const d = r / Math.sin(Math.min(vf, hf) / 2) * 1.05;                // fits narrow (portrait) screens too
   flyTo(p, d, f > 0.5 ? -8 : 14);                           // the capital seen from a little below, the base from a little above
 }
-// VR: like the camera flights of the web version. In the headset the whole studio (floor, column, lights) is moved so
-// that the chosen detail comes in front of the eyes: for the capital the visitor rises to it, for the base they walk up.
-async function vrDetail(j) {
+// VR: the detail views of the web version. The visitor stays on the floor; the column moves instead:
+// for the capital it sinks into the floor until the capital is at eye height, for the base it comes closer.
+let detailAnim = null;
+const floorClip = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0.001);   // hides the part of the column that has gone under the floor
+renderer.localClippingEnabled = true;
+function setFloorClip(on) {
+  if (!current) return;
+  current.rec.root.traverse((m) => { if (m.isMesh) for (const mt of [].concat(m.material)) {
+    const want = on ? 1 : 0; if ((mt.clippingPlanes || []).length === want) continue;
+    mt.clippingPlanes = on ? [floorClip] : null; mt.clipShadows = on; mt.needsUpdate = true; } });
+}
+function vrDetail(j) {
   if (!current || !renderer.xr.isPresenting) return;
   const dl = DETAILS[current.o.id]; if (!dl || !dl[j]) return;
-  await fadeTo(1, 200);
-  current.detail = j; studio.position.set(0, 0, 0); pivot.quaternion.identity(); spinIdle = false;
+  current.detail = j; studio.position.set(0, 0, 0); pivot.quaternion.identity(); zoom = 1; pivot.scale.setScalar(1); spinIdle = false;
+  const home = current.home.clone(), to = home.clone();
   if (j > 0) {
-    const [, f, r] = dl[j]; studio.updateMatrixWorld(true);
-    const p = pivot.localToWorld(new THREE.Vector3(0, (f - 0.5) * current.rec.size.y, 0));
+    const [, f] = dl[j];
+    const p = home.clone(); p.y += (f - 0.5) * current.rec.size.y;   // the detail point on the column axis (column at its home place)
     const head = new THREE.Vector3(); camera.getWorldPosition(head);
-    const dir = holder.getWorldPosition(new THREE.Vector3()).sub(head); dir.y = 0;
+    const dir = home.clone().sub(head); dir.y = 0;
     if (dir.lengthSq() < 1e-6) dir.set(0, 0, -1); dir.normalize();
     const D = f > 0.5 ? 2.5 : 2.4;                                 // m to the column axis: the 2.2 m capital stays behind the info panel
     const t = head.clone().addScaledVector(dir, D);
-    t.y = head.y + D * Math.tan(THREE.MathUtils.degToRad(f > 0.5 ? 8 : -14));   // capital a little above the eyes, base below
-    studio.position.copy(t.sub(p)); studio.position.y = Math.min(studio.position.y, 0);   // never lift the floor above the real one
+    t.y = f > 0.5 ? head.y - 0.1 : p.y;                            // capital: at the visitor's eye height; base: stays on the floor
+    to.add(t.sub(p)); to.y = Math.min(to.y, home.y);               // the column only goes down, never up into the air
   }
+  setFloorClip(true);
+  detailAnim = { t0: performance.now(), dur: 1400, from: holder.position.clone(), to };
   drawVRPanel(); positionPanel();
-  await fadeTo(0, 300);
+}
+function stepDetailAnim() {
+  if (!detailAnim) return;
+  const k = Math.min(1, (performance.now() - detailAnim.t0) / detailAnim.dur), e = k * k * (3 - 2 * k);
+  holder.position.lerpVectors(detailAnim.from, detailAnim.to, e);
+  floor.position.set(holder.position.x, 0, holder.position.z); shadowCatcher.position.set(holder.position.x, 0.002, holder.position.z);
+  plinth.position.x = holder.position.x; plinth.position.z = holder.position.z;
+  if (k >= 1) detailAnim = null;
 }
 function flyWhole() {
   const { rec } = current, h = rec.size.y, R = rec.maxDim / 2;
@@ -976,6 +994,7 @@ const clock = new THREE.Clock();
 const camPos = new THREE.Vector3();
 let frame = 0;
 renderer.setAnimationLoop(() => {
+  stepDetailAnim();
   const dt = Math.min(clock.getDelta(), 0.05);
   const xr = renderer.xr.isPresenting;
   camera.getWorldPosition(camPos);

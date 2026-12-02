@@ -1,0 +1,18 @@
+UPLOAD 02 December 2026 (v2)  -  2 files
+========================================
+This folder REPLACES "UPLOAD_02dec" (it contains its changes too).
+If you have not uploaded UPLOAD_02dec yet, skip it and upload only this one.
+(Upload UPLOAD_01dec_v2 first if you have not done it yet.)
+
+What changed (VR only)
+ - Column panel > "Capital": the visitor now stays on the floor. The column slowly sinks
+   into the floor (about 1.5 s) until the capital is at eye height, about 2.5 m in front of you.
+ - "Base": the column slides closer, it stays standing on the floor.
+ - "Whole": the column rises back to its full height. "Reset" does the same.
+ - Also included from 02dec: plain 360 sphere (no stretching), and blocks/ceiling turn only
+   left-right and forward-back.
+
+How to upload (github.com, drag & drop)
+ 1. Open https://github.com/farbodsaed96/artemis-leukophryene-vr
+ 2. Add file > Upload files. Drag in  app.js  and  sw.js  -> Commit changes.
+ 3. Wait 1-2 minutes, open the site in the headset and reload once (new cache "artemis-vr-v17").
