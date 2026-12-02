@@ -293,7 +293,7 @@ async function goPano(id, { fade = true } = {}) {
   showLoading(T('loading') + ' · ' + L(p, 'title'));
   const [tex, dep] = await Promise.all([loadPanoTexture(p), loadDepth(p).catch(() => null)]);
   if (fade) await fadeTo(1, 220);
-  depthU.uDepth.value = dep ? dep.tex : null; depthU.uDepthOn.value = renderer.xr.isPresenting && dep ? 1 : 0;
+  depthU.uDepth.value = dep ? dep.tex : null; depthU.uDepthOn.value = 0;   // plain panorama sphere in VR too (no depth relief: no stretching behind the columns)
   if (tex.length === 4) {
     sphere.visible = false;
     tiles.forEach((m, i) => { m.material.map = tex[i]; m.material.color.set(0xffffff); m.material.needsUpdate = true; m.visible = true; });
@@ -877,7 +877,7 @@ let panelHover = -1;
 function xrFrame(dt) {
   if (xrFaceDue > 0 && --xrFaceDue === 0) {
     if (!current && currentPano) faceHeading(currentPano.heading_deg || 0);
-    setPanoAnchor(); depthU.uDepthOn.value = depthU.uDepth.value ? 1 : 0; placeMarkers();
+    setPanoAnchor(); depthU.uDepthOn.value = 0; placeMarkers();
     if (!current) showVRMenu(true);                          // first thing in VR: where you are and where you can go
   }
   let anyMarker = null, ph = -1, mh = -1, mbh = false;
@@ -905,6 +905,15 @@ function xrFrame(dt) {
       axis.applyQuaternion(hq.clone().invert());
       const amp = new THREE.Quaternion().setFromAxisAngle(axis, ang * 2 * Math.sign(delta.w || 1));
       const nq = amp.multiply(d.p0);
+      if (!DETAILS[current.o.id]) {             // blocks and ceiling: only turn left-right and tilt forward-back (no roll about the line of sight)
+        const head = new THREE.Vector3(); camera.getWorldPosition(head);
+        const to = holder.getWorldPosition(new THREE.Vector3()).sub(head);
+        const H = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(-to.x, -to.z));   // viewer's yaw towards the object
+        const dv = H.clone().invert().multiply(delta).multiply(H);
+        const e = new THREE.Euler().setFromQuaternion(dv, 'YXZ');
+        const A = H.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(2 * e.x, 2 * e.y, 0, 'YXZ'))).multiply(H.clone().invert());
+        nq.copy(hq.clone().invert().multiply(A).multiply(hq).multiply(d.p0));
+      }
       if (current.detail) { const e = new THREE.Euler().setFromQuaternion(nq, 'YXZ'); nq.setFromEuler(new THREE.Euler(0, e.y, 0, 'YXZ')); }   // detail views: turn only about the column axis
       pivot.quaternion.copy(nq);
     }
@@ -1249,7 +1258,7 @@ $('btn-offline').onclick = async () => {
   for (const u of urls) { await fetch(u).catch(() => {}); st.textContent = `${T('offSaving')} ${++n} / ${urls.length}`; }
   st.textContent = T('offDone').replace('{n}', urls.length);
 };
-window.__AT = { goPano, openObject, closeObject, vrDetail: (j) => vrDetail(j), PANOS, OBJECTS, camYaw: () => THREE.MathUtils.radToDeg(camYawWorld()), vrMenu: (on) => showVRMenu(on), dbg: () => ({ depthOn: depthU.uDepthOn.value, anchor: panoGroup.position.toArray(), head: camera.getWorldPosition(new THREE.Vector3()).toArray(), markers: markers.map((m) => [m.userData.go || m.userData.obj, +m.position.length().toFixed(1)]) }) };   // for testing
+window.__AT = { goPano, openObject, closeObject, vrDetail: (j) => vrDetail(j), PANOS, OBJECTS, camYaw: () => THREE.MathUtils.radToDeg(camYawWorld()), vrMenu: (on) => showVRMenu(on), dbg: () => ({ pivotQ: pivot.quaternion.toArray().map((v) => +v.toFixed(3)), depthOn: depthU.uDepthOn.value, anchor: panoGroup.position.toArray(), head: camera.getWorldPosition(new THREE.Vector3()).toArray(), markers: markers.map((m) => [m.userData.go || m.userData.obj, +m.position.length().toFixed(1)]) }) };   // for testing
 // deep links for testing / presenting: #pano=Cella  #obj=statue  #start
 {
   const h = location.hash; const pm = h.match(/pano=(\w+)/), om = h.match(/obj=(\w+)/);

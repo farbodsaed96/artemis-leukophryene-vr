@@ -1,0 +1,15 @@
+UPLOAD 02 December 2026  -  2 files
+===================================
+(Upload UPLOAD_01dec_v2 first if you have not done it yet; this one goes on top of it.)
+
+What changed (VR only)
+ 1. The 360 images are shown again as a plain sphere, as before. No more stretching
+    or "extensions" behind the columns and objects, whatever you do with your head.
+ 2. Ceiling block and carved blocks: grabbing and turning the controller now only
+    turns the object left-right and tilts it forward-back. Twisting the wrist (roll)
+    no longer spins it around the line of sight. Columns work as before.
+
+How to upload (github.com, drag & drop)
+ 1. Open https://github.com/farbodsaed96/artemis-leukophryene-vr
+ 2. Add file > Upload files. Drag in  app.js  and  sw.js  -> Commit changes.
+ 3. Wait 1-2 minutes, open the site in the headset and reload once (new cache "artemis-vr-v16").
