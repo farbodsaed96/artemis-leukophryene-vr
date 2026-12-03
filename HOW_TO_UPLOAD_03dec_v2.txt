@@ -1,0 +1,21 @@
+UPLOAD 03 December 2026 (v2)  -  3 files (texts only)
+=====================================================
+This folder REPLACES "UPLOAD_03dec" (it contains its changes too).
+If you have not uploaded UPLOAD_03dec yet, skip it and upload only this one.
+(Upload UPLOAD_02dec_v2 first if you have not done it yet.)
+
+What changed
+ 1. Subtitle: "A source-based, AI-assisted HBIM reconstruction" / "basata sulle fonti" (start page, intro line, About title).
+ 2. About page: the abstract (EN) and the Sommario (IT) are now word for word the final thesis v17 texts,
+    4 paragraphs each: "pseudodipteros temple", "using an AI-assisted process", the three-step method,
+    primary / secondary source, and 20 640 elements (was 20 522).
+ 3. Cult image panel: one Roman eagle scan used for both eagles; Source line as the T.10 credit in the book:
+    "Humann 1904, pp.89–90, Abb.87. Adapted from the 3D scan "Artemis of Ephesus" (Naples, MANN 6278),
+     Scan The World / MyMiniFactory, CC BY-NC-SA; eagles from "Roman Imperial Eagle", G. Marchal, MyMiniFactory"
+ 4. sw.js: new cache "artemis-vr-v19", so phones and the headset load the new texts.
+
+How to upload (github.com, drag & drop)
+ 1. Open https://github.com/farbodsaed96/artemis-leukophryene-vr
+ 2. Add file > Upload files. Drag in  app.js  and  sw.js  -> Commit changes.
+ 3. Open the folder "data" > Add file > Upload files. Drag in  objects.json  -> Commit changes.
+ 4. Wait 1-2 minutes, open the site and reload once (on the phone and in the headset too).
