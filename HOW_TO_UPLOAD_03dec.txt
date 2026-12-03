@@ -1,0 +1,23 @@
+UPLOAD 03 December 2026  -  3 files (texts only)
+================================================
+Goes on top of UPLOAD_02dec_v2 (upload that first if you have not done it yet).
+
+What changed
+ 1. Subtitle, professor's correction:
+    EN  "An evidence-based, AI-assisted HBIM reconstruction" -> "A source-based, AI-assisted HBIM reconstruction"
+        (start page, intro line, and the About page title "A source-based HBIM reconstruction")
+    IT  "basata sulle evidenze" -> "basata sulle fonti" (same three places)
+    "Evidence" / "Affidabilità" in the element panels (the evidence classes) is unchanged.
+ 2. About page abstract: "the model of the pseudodipteros" -> "the model of the pseudodipteros temple"
+    IT: "modello dello pseudodiptero" -> "modello del tempio pseudodiptero".
+ 3. Cult image panel: one Roman eagle scan used for both eagles (it said "two Roman eagle scans"),
+    and the full scan credits in "Source":
+    "Humann 1904, pp.89–90, Abb.87; scans: Scan The World / MyMiniFactory, Farnese Artemis
+     (Naples, MANN inv. 6278) and Roman Imperial Eagle (G. Marchal), CC BY-NC-SA"
+ 4. sw.js: new cache "artemis-vr-v18", so phones and the headset load the new texts.
+
+How to upload (github.com, drag & drop)
+ 1. Open https://github.com/farbodsaed96/artemis-leukophryene-vr
+ 2. Add file > Upload files. Drag in  app.js  and  sw.js  -> Commit changes.
+ 3. Open the folder "data" > Add file > Upload files. Drag in  objects.json  -> Commit changes.
+ 4. Wait 1-2 minutes, open the site and reload once (on the phone and in the headset too).
